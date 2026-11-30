@@ -1,8 +1,10 @@
+import {createReadFetch} from './read-fetch.js?v=20261130-1';
 import {config} from '../config.js';
 import {documentRegistrationDate,registrationOrigin} from '../historical-dates.js?v=20261102-1';
 
-const afalClient=window.supabase.createClient(config.url,config.publishableKey,{auth:{storageKey:"afal-module-session"}});
-const gestorClient=window.supabase.createClient(config.url,config.publishableKey);
+const readFetch=createReadFetch(globalThis.fetch.bind(globalThis));
+const afalClient=window.supabase.createClient(config.url,config.publishableKey,{auth:{storageKey:"afal-module-session"},global:{fetch:readFetch}});
+const gestorClient=window.supabase.createClient(config.url,config.publishableKey,{global:{fetch:readFetch}});
 let client=afalClient;
 const login=document.getElementById('login');
 const status=document.getElementById('status');
@@ -157,7 +159,10 @@ login.onsubmit=async event=>{
  }catch(e){status.textContent=e.message}finally{button.disabled=false}
 };
 exit.onclick=async()=>{await client.auth.signOut({scope:'local'});location.reload()};
+const retryConnection=document.getElementById('retryConnection');
+retryConnection.onclick=()=>openExistingSession();
 async function openExistingSession(){
+ retryConnection.hidden=true;retryConnection.disabled=true;
  status.textContent='Comprobando la sesión de Control Documental…';
  try{
   const {data:gestor}=await gestorClient.auth.getSession();
@@ -171,11 +176,14 @@ async function openExistingSession(){
    }
   }
   const {data:afal}=await afalClient.auth.getSession();
-  if(afal.session){await openTrial();return;}
+  if(afal.session){client=afalClient;await openTrial();return;}
   status.textContent=gestor.session?'La sesión de Control Documental no tiene acceso a AFAL.':'';
   login.hidden=false;
  }catch(error){
-  status.textContent='No se pudo abrir la sesión de AFAL. '+error.message+' Recarga la página para reintentar.';
+  status.textContent=/fetch|network|conexi|abort|timeout/i.test(error.message)?'Se interrumpió la conexión al abrir AFAL. Comprueba tu conexión y pulsa Reintentar conexión.':'No se pudo abrir la sesión de AFAL. '+error.message;
+  retryConnection.hidden=false;
+ }finally{
+  retryConnection.disabled=false;
  }
 }
 await openExistingSession();
@@ -207,3 +215,4 @@ bindAccountForm('changePassword',async fields=>{
  if(error)throw Error(error.message);
  return 'Contraseña actualizada.';
 });
+
