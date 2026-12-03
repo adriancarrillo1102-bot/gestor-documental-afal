@@ -7,6 +7,7 @@ personReportData=function(){const rows=personDataBeforeCountBasis(),weights=new 
 function executiveProcessComparison(units,snapshot){if(snapshot?.createdAt)return 'Corte histórico: se conserva la clasificación ejecutiva guardada.';const weights=new Map(units.map(u=>[u.id,u.weight])),rows=personReportData().filter(row=>weights.has(row.id)&&row.status==='En proceso');return 'Por porcentaje documental: '+rows.length+' netos · '+rows.reduce((n,row)=>n+weights.get(row.id),0)+' brutos.';}
 for(const name of ['getWaveCatalog','unifiedProcedureGroups','personReportData','executiveUnits','dashboardCompletionEvents','portalLiveCatalog','computeInactiveReportingUnits'])memoizeReportRead(name,()=>name);
 for(const name of ['readImplementationFor','implementationRecordScore'])memoizeReportRead(name,id=>id);
+memoizeReportRead('procedureHoursRows',today=>today||reportLocalClock().slice(0,10));
 memoizeReportRead('ensureFlowMatrixMeta',flow=>flow);
 for(const name of ['catalogByName','catalogEntry'])memoizeReportRead(name,(kind,value)=>kind+'|'+value);
 memoizeReportRead('implementationEligibleRows',()=> 'eligible');
