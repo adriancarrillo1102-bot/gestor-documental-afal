@@ -4001,7 +4001,7 @@ function dashboardSection(events,docs,start,end,mode,tag='section'){
 const dashboardExecutiveContent=executiveContent;
 executiveContent=function(snapshot=executiveSnapshot()){
  const wave=executiveUI.wave,all=wave==='all',bounds=reportExecutiveBounds(snapshot);
- const scope=r=>all||projectWaveKey(r.wave)===projectWaveKey(wave);
+ const scope=r=>all||(r.waves||[r.wave]).some(w=>projectWaveKey(w)===projectWaveKey(wave));
  const source=snapshot.createdAt?snapshot.dashboardCompletionEvents:dashboardCompletionEvents();
  const events=source?.filter(scope),docs=(reportCatalogForSnapshot(snapshot)?.rows||[]).filter(scope);
  const dates=(events||[]).map(r=>r.date).concat(docs.map(r=>r.registeredDate)).filter(d=>d&&d<=bounds.end).sort();
@@ -4051,7 +4051,7 @@ reportMonthlyDocumentsHtml=function(snapshot,legacy){
  const html=dashboardMonthlyDocuments(snapshot,legacy),catalog=reportCatalogForSnapshot(snapshot);
  if(!catalog)return html;
  const all=executiveUI.wave==='all',bounds=reportExecutiveBounds(snapshot);
- const docs=catalog.rows.filter(r=>all||projectWaveKey(r.wave)===projectWaveKey(executiveUI.wave));
+ const docs=catalog.rows.filter(r=>all||(r.waves||[r.wave]).some(w=>projectWaveKey(w)===projectWaveKey(executiveUI.wave)));
  const first=docs.map(r=>r.registeredDate).filter(d=>d&&d<=bounds.end).sort()[0]||bounds.start;
  const graph=dashboardBars(dashboardPeriods([],docs,all?first.slice(0,7)+'-01':bounds.start,bounds.end,all?'month':'week'),'documents');
  return html.replace('</section>',()=>graph+'</section>');
@@ -4179,7 +4179,7 @@ weeklySheetHtml=function(a,value,readOnly=false){return reportSemanticMarkup(sem
 <script src="explicit-procedure.js?v=20261120-separacion-2"></script>
 <script src="document-alignment.js?v=20261119-inactivos-1"></script>
 <script src="documentation-comments.js?v=20261119-comentarios-1"></script>
-<script src="portal-live-reports.js?v=20261120-reportes-directos-1"></script>
+<script src="portal-live-reports.js?v=20261202-document-validation-1"></script>
 <script src="procedure-operations.js?v=20261123-separar-visible-2"></script>
 <script src="inactive-accounting.js?v=20261123-inactivos-1"></script>
 <script src="separation-entrypoints.js?v=20261123-separar-visible-2"></script>
