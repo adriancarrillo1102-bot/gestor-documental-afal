@@ -102,14 +102,13 @@ reportMonthlyDocumentsHtml=function(snapshot,legacy){
   for(const row of docs)stats.registeredTypes[row.type]=(stats.registeredTypes[row.type]||0)+1;
   stats.unlinked=docs.filter(r=>r.linkedToAfal===false).length;stats.noWave=docs.filter(r=>r.wave==='Sin ola').length;
  }
- const first=docs.map(r=>r.registeredDate).filter(d=>d&&d<=bounds.end).sort()[0]||bounds.start;
- const graph=dashboardBars(dashboardPeriods([],docs,executiveUI.wave==='all'?first.slice(0,7)+'-01':bounds.start,bounds.end,executiveUI.wave==='all'?'month':'week'),'documents');
- return '<section class="execPortalDocuments"><h2>'+iconSvg('note')+' Documentación del proyecto · '+esc(general?'Todo el proyecto':snapshot.month)+'</h2>'+portalSummaryHtml(stats)+graph+'</section>';
+ return '<section class="execPortalDocuments"><h2>'+iconSvg('note')+' Documentación del proyecto · '+esc(general?'Todo el proyecto':snapshot.month)+'</h2>'+portalSummaryHtml(stats)+'</section>';
 };
 const previousLivePortalSummary=portalSummaryHtml;
 portalSummaryHtml=function(stats,compact=false){
  if(!stats){if(typeof parent.afalReadPortalReport==='function'&&portalLive.source==='live')return '<p>'+esc(portalLive.error?'No se pudieron consultar las altas. Usa Actualizar datos documentales.':'Consultando altas del Gestor Documental…')+'</p>';return previousLivePortalSummary(stats,compact);}
  if(stats.source!=='supabase')return previousLivePortalSummary(stats,compact);
+ if(!compact)return portalDocumentDashboard(stats);
  const cls=compact?'weeklyDocumentCount':'execDocumentTotal',types=Object.entries(stats.registeredTypes||{}).sort(([a],[b])=>a.localeCompare(b));
  return '<div class="'+cls+'"><strong>'+stats.registered+'</strong><span>'+(stats.general?'Documentos únicos en el alcance seleccionado':'Documentos registrados en '+(compact?'la semana':'el mes'))+'</span></div>'+
  '<div class="'+(compact?'weeklyDocumentTypes':'execBreakdown')+'">'+(types.map(([type,n])=>'<span>'+esc(type)+': <b>'+n+'</b></span>').join('')||'<span>Sin altas en el periodo y la ola seleccionados.</span>')+'</div>'+
