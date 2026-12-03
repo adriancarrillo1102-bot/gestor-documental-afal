@@ -64,12 +64,23 @@ function realInvitationAttendanceHtml(key=''){
  const h=historicalWaveData(),r=h?.realInvitations;if(!r)return '';
  const rows=realInvitationAttendanceRows(key),attended=rows.filter(x=>x.status==='attended').length,pending=rows.filter(x=>!x.status).length;
  const outside=key?r.unmatchedEvidence.filter(x=>x.key===key):[];
+ const declared=realInvitationDeclaredSummary(key,rows),informed=attended+declared.additional;
  return '<section class="procedureSection realInvitationAttendance"><div class="procedureSectionHead">Asistencia de documentación · convocatorias de Outlook</div>'+
- '<p><b>'+attended+' de '+rows.length+' convocatorias · '+(rows.length?(100*attended/rows.length).toFixed(1)+' %':'N/D')+'</b> · '+pending+' sin registrar.</p>'+
+ (declared.additional?'<p><b>Total informado: '+informed+' de '+rows.length+' · '+(rows.length?(100*informed/rows.length).toFixed(1)+' %':'N/D')+'</b> · '+attended+' acreditadas + '+declared.additional+' declaradas sin evidencia por sesión.</p><p class="mini">Declaración del usuario. No se asignaron fechas ni se generaron registros aleatorios. En el detalle permanecen '+pending+' convocatorias sin evidencia individual; '+declared.additional+' se cubren únicamente en el total declarado.</p>':'<p><b>'+attended+' de '+rows.length+' convocatorias · '+(rows.length?(100*attended/rows.length).toFixed(1)+' %':'N/D')+'</b> · '+pending+' sin registrar.</p>')+
  '<p class="mini">Organizadora: Cinthya Zambrano. Título: Sesiones de Documentación de Procedimientos. Equipo implementador excluido, incluida Zuleth Vargas. Fuente: '+esc(r.sourceFile)+'. El porcentaje corresponde únicamente a las sesiones de documentación incluidas en ese reporte; los vacíos no son ausencias.</p>'+
  (key?'<div class="stakeholderDetailTableWrap"><table class="stakeholderDetailTable"><thead><tr><th>Sesión / fecha</th><th>Horario / sala</th><th>Asistencia</th><th>Evidencia</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.session.sourceId)+' · '+esc(x.session.date)+'</td><td>'+esc(x.session.startTime)+'–'+esc(x.session.endTime)+' · '+esc(x.session.room)+'</td><td>'+esc(pool9AttendanceLabels()[x.status]||'Sin registrar')+'</td><td>'+esc(x.comment||'Sin marca ni formulario coincidente para esta convocatoria')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="4">Sin invitaciones identificadas para esta persona en el reporte de documentación.</td></tr>')+'</tbody></table></div>':'')+
  (outside.length?'<details><summary>'+outside.length+' participaciones acreditadas fuera de estas convocatorias</summary>'+outside.map(x=>'<p>'+esc(x.date)+' · '+esc(x.block==='am'?'Mañana':'Tarde')+' · '+esc(x.reason)+'. '+x.proof.map(p=>esc(p.ref)).join(' · ')+'</p>').join('')+'</details>':'')+
  '<details><summary>Alcance de la fuente</summary><p>'+esc(r.coverage)+'</p></details></section>';
+}
+function realInvitationDeclaredSummary(key,rows){
+ const declared=historicalWaveData()?.realInvitations?.reportedTotals?.participants||{};
+ let additional=0;
+ for(const [personKey,entry] of Object.entries(declared)){
+  if(key&&key!==personKey)continue;
+  const invited=rows.filter(r=>r.key===personKey),proven=invited.filter(r=>r.status==='attended').length;
+  additional+=Math.max(0,Math.min(invited.length,Number(entry.totalReported)||0)-proven);
+ }
+ return {additional};
 }
 const stakeholderBeforeRealInvitations=renderProjectStakeholders;
 renderProjectStakeholders=function(...args){return realInvitationAttendanceHtml()+stakeholderBeforeRealInvitations(...args);};
