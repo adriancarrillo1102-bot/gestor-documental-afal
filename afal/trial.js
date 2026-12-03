@@ -130,10 +130,23 @@ async function openTrial(){
   }
   for(const [key,version] of Object.entries(saved.data))versions.set(key,version);
  };
+ window.afalSaveCatalogs=async (payload,matrixChanges=[])=>{
+  if(role==='viewer')throw Error('Tu cuenta tiene acceso de sólo lectura.');
+  const expected=versions.get('catalogs')||0;
+  const changes=matrixChanges.map(c=>({...c,version:versions.get(c.key)||0}));
+  const {data,error}=await client.rpc('afal_catalogs_save',{p_expected:expected,p_payload:payload,p_matrix_changes:changes}).abortSignal(AbortSignal.timeout(30000));
+  if(error)throw Error(error.message);
+  for(const [key,version] of Object.entries(data.versions))versions.set(key,version);
+  for(const change of [{key:'catalogs',payload:data.payload},...changes]){
+   const old=window.afalTrialEdits.find(x=>x.key===change.key);
+   const next={key:change.key,version:data.versions[change.key],payload:change.key==='catalogs'?change.payload:{...old?.payload,...change.payload}};
+   if(old)Object.assign(old,next);else window.afalTrialEdits.push(next);
+  }
+ };
  window.afalTrialSnapshot=snapshot;
  login.hidden=true;
  exit.hidden=false;
- frame.src='workspace.html?v=20261201-responsible-director-1';
+ frame.src='workspace.html?v=20261202-catalog-storage-1';
  frame.hidden=false;
  document.getElementById('account').hidden=false;
  document.getElementById('accounts').hidden=role!=='manager';
