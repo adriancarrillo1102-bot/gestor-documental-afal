@@ -29,6 +29,11 @@ const detailBeforeHistoricalWaves=openStakeholderDetail;
 const attendanceSummaryBeforeHistoricalWaves=pool9AttendanceSummary;
 pool9AttendanceSummary=function(key){
  const summary=attendanceSummaryBeforeHistoricalWaves(key);
+ if(realInvitationAttendanceExcluded(key)){
+  summary.rows=summary.rows.filter(r=>!r.session.realInvitation);
+  summary.counts={attended:0,absent:0,justified:0,partial:0,unregistered:0};
+  for(const r of summary.rows)summary.counts[r.status||'unregistered']++;
+ }
  summary.hours=summary.rows.filter(r=>!r.session.historicalTimeUnconfirmed).reduce((n,r)=>n+Math.max(0,sessionMinutes(r.session.endTime)-sessionMinutes(r.session.startTime))/60,0);
  return summary;
 };
@@ -56,12 +61,20 @@ stakeholderGeneralProfile=function(p,...args){
  }
  return history?html.replace('<p class="sgNote">',history+'<p class="sgNote">'):html;
 };
+function realInvitationAttendanceExcluded(key){
+ return historicalWaveData()?.realInvitations?.attendanceExclusions?.participants?.some(p=>p.key===key)||false;
+}
 function realInvitationAttendanceRows(key=''){
  const h=historicalWaveData();if(!h?.realInvitations)return [];
- return projectPlanningSessionStore().filter(s=>s.realInvitation).flatMap(s=>pool9AttendanceRows(s).filter(p=>!key||p.key===key).map(p=>({...p,session:s})));
+ return projectPlanningSessionStore().filter(s=>s.realInvitation).flatMap(s=>pool9AttendanceRows(s).filter(p=>(!key||p.key===key)&&!realInvitationAttendanceExcluded(p.key)).map(p=>({...p,session:s})));
 }
 function realInvitationAttendanceHtml(key=''){
  const h=historicalWaveData(),r=h?.realInvitations;if(!r)return '';
+ const exclusions=r.attendanceExclusions;
+ if(key&&realInvitationAttendanceExcluded(key)){
+  const excluded=exclusions.participants.find(p=>p.key===key);
+  return '<section class="procedureSection realInvitationAttendance"><div class="procedureSectionHead">Asistencia de documentación · convocatorias de Outlook</div><p><b>Invitado opcional · excluido del cálculo de asistencia.</b></p><p>'+esc(excluded.invitations)+' convocatorias conservadas como antecedente. Exclusión confirmada por el usuario; estas invitaciones no se cuentan como pendientes ni afectan el porcentaje.</p></section>';
+ }
  const rows=realInvitationAttendanceRows(key),attended=rows.filter(x=>x.status==='attended').length,pending=rows.filter(x=>!x.status).length;
  const outside=key?r.unmatchedEvidence.filter(x=>x.key===key):[];
  const declared=realInvitationDeclaredSummary(key,rows),informed=attended+declared.additional;
@@ -70,6 +83,7 @@ function realInvitationAttendanceHtml(key=''){
  '<p class="mini">Organizadora: Cinthya Zambrano. Título: Sesiones de Documentación de Procedimientos. Equipo implementador excluido, incluida Zuleth Vargas. Fuente: '+esc(r.sourceFile)+'. El porcentaje corresponde únicamente a las sesiones de documentación incluidas en ese reporte.</p>'+
  (key?'<div class="stakeholderDetailTableWrap"><table class="stakeholderDetailTable"><thead><tr><th>Sesión / fecha</th><th>Horario / sala</th><th>Asistencia</th><th>Evidencia</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.session.sourceId)+' · '+esc(x.session.date)+'</td><td>'+esc(x.session.startTime)+'–'+esc(x.session.endTime)+' · '+esc(x.session.room)+'</td><td>'+esc(pool9AttendanceLabels()[x.status]||'Sin registrar')+'</td><td>'+esc(x.comment||'Sin marca ni formulario coincidente para esta convocatoria')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="4">Sin invitaciones identificadas para esta persona en el reporte de documentación.</td></tr>')+'</tbody></table></div>':'')+
  (outside.length?'<details><summary>'+outside.length+' participaciones acreditadas fuera de estas convocatorias</summary>'+outside.map(x=>'<p>'+esc(x.date)+' · '+esc(x.block==='am'?'Mañana':'Tarde')+' · '+esc(x.reason)+'. '+x.proof.map(p=>esc(p.ref)).join(' · ')+'</p>').join('')+'</details>':'')+
+ (!key&&exclusions?'<p class="mini">'+esc(exclusions.excludedInvitations)+' convocatorias opcionales excluidas del cálculo por indicación del usuario: '+exclusions.participants.map(p=>esc(p.name)).join(' · ')+'. Se conservan en el antecedente de la fuente.</p>':'')+
  '<details><summary>Alcance de la fuente</summary><p>'+esc(r.coverage)+'</p></details></section>';
 }
 function realInvitationDeclaredSummary(key,rows){
