@@ -64,17 +64,20 @@ function portalLiveNotice(){
   '<span>'+esc(state)+'</span><button class="btn" type="button" onclick="refreshPortalReport(true)" '+(portalLive.busy?'disabled':'')+'>Actualizar datos documentales</button>'+
   '<label>Fuente <select aria-label="Fuente documental" onchange="setPortalReportSource(this.value)"><option value="live" '+(portalLive.source==='live'?'selected':'')+'>Gestor Documental automático</option><option value="csv" '+(portalLive.source==='csv'?'selected':'')+'>CSV importado</option></select></label></div>';
 }
+function portalReportRefreshNotice(){const el=document.querySelector('.portalLiveTools');if(el)el.outerHTML=portalLiveNotice();}
 function portalReportRerender(){if(state.view==='project'&&state.projectSection==='reports')renderProjectView();}
 async function refreshPortalReport(force=false){
  if(typeof parent.afalReadPortalReport!=='function')return false;
  if(portalLive.busy)return portalLive.busy;
  if(!force&&portalLive.attempted)return !!portalLive.raw;
  portalLive.attempted=true;portalLive.error='';
+ let changed=false;
  const job=(async()=>{try{const data=await parent.afalReadPortalReport();
-  portalLive.raw=data;portalLive.catalog=null;portalLive.lastFetched=Date.now();return true;
+  changed=!portalLive.raw||JSON.stringify([data.documents,data.links])!==JSON.stringify([portalLive.raw.documents,portalLive.raw.links]);
+  portalLive.raw=data;if(changed)portalLive.catalog=null;else if(portalLive.catalog)portalLive.catalog.checkedAt=data.checkedAt;portalLive.lastFetched=Date.now();return true;
  }catch(error){portalLive.error=error.message;return false;}})();
- portalLive.busy=job;portalReportRerender();
- const success=await job;portalLive.busy=null;portalReportRerender();return success;
+ portalLive.busy=job;portalReportRefreshNotice();
+ const success=await job;portalLive.busy=null;if(changed&&success)portalReportRerender();else portalReportRefreshNotice();return success;
 }
 function setPortalReportSource(source){portalLive.source=source==='csv'?'csv':'live';portalReportRerender();if(source==='live')refreshPortalReport(true);}
 function requestPortalReport(){const stale=portalLive.raw&&!portalLive.error&&Date.now()-portalLive.lastFetched>30000;if((!portalLive.attempted||stale)&&!portalLive.busy&&typeof parent.afalReadPortalReport==='function')setTimeout(()=>refreshPortalReport(!!stale),0);}
@@ -83,11 +86,11 @@ renderExecutiveReports=function(){requestPortalReport();return portalLiveNotice(
 const originalLiveWeeklyRender=renderWeeklyReport;
 renderWeeklyReport=function(){requestPortalReport();return portalLiveNotice()+originalLiveWeeklyRender();};
 const originalLiveExecutiveOption=setExecutiveOption;
-setExecutiveOption=function(key,value){originalLiveExecutiveOption(key,value);if(executiveUI.cut==='live')refreshPortalReport(true);};
+setExecutiveOption=function(key,value){return originalLiveExecutiveOption(key,value);};
 const originalLiveWeeklySelect=weeklySelect;
-weeklySelect=async function(field,value){const changed=await originalLiveWeeklySelect(field,value);if(changed!==false&&weeklyUI.view!=='cut')await refreshPortalReport(true);return changed;};
+weeklySelect=async function(field,value){return originalLiveWeeklySelect(field,value);};
 const originalLiveWeeklyTab=weeklySelectTab;
-weeklySelectTab=async function(tab){await originalLiveWeeklyTab(tab);if(tab!=='people')await refreshPortalReport(true);};
+weeklySelectTab=async function(tab){return originalLiveWeeklyTab(tab);};
 const originalLiveWeeklyWeeks=weeklyWeeks;
 weeklyWeeks=function(){const weeks=new Set(originalLiveWeeklyWeeks());for(const row of portalCatalog()?.rows||[])if(portalRowMatchesWave(row,weeklyUI.wave)&&validSanitationDate(row.registeredDate))weeks.add(weeklyMonday(row.registeredDate));return [...weeks].sort();};
 const previousLiveMonthlyDocuments=reportMonthlyDocumentsHtml;
