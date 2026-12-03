@@ -23,7 +23,7 @@ function historicalParticipantHtml(key){
  '<p>'+p.relations.length+' procedimientos en el Excel histórico · '+sessions.length+' sesiones vinculadas. Las asignaciones vigentes se muestran en Participación en Arquitectura. '+(markedAttendance?'Por criterio confirmado, las marcas Mañana/Tarde de Documentación de Procedimientos acreditan asistencia del participante indicado. Se cuenta una vez por fecha y jornada, aunque tenga varios procedimientos. N/A y vacíos no acreditan asistencia.':'Las marcas Mañana/Tarde son programación; la asistencia se acredita por separado.')+'</p>'+
  '<div class="stakeholderDetailTableWrap"><table class="stakeholderDetailTable"><thead><tr><th>Procedimiento histórico</th><th>'+(markedAttendance?'Sesiones acreditadas':'Sesiones programadas')+'</th><th>Estado en la fuente</th></tr></thead><tbody>'+p.relations.map(r=>'<tr><td>'+esc(r.sourceCode)+'<br>'+esc(r.name)+'</td><td>'+r.sessions.map(s=>esc(s.date)+' · '+esc(s.value)).join('<br>')+(r.sessions.length?'':'Sin marca')+'</td><td>'+esc(r.sourceStatus)+(r.sourceComment?'<br>'+esc(r.sourceComment):'')+'</td></tr>').join('')+(p.relations.length?'':'<tr><td colspan="3">Sin procedimiento como titular en la hoja histórica; conserva su participación y asistencia.</td></tr>')+'</tbody></table></div>'+
  (findings.length?'<details><summary>'+findings.length+' diferencias conservadas entre fuentes</summary>'+findings.map(x=>'<p>'+esc(x.date)+' · Formulario, fila '+esc(x.row)+': '+esc(x.selected)+(x.session?' · Calendario: '+esc(x.session):' · Sin sesión identificada en el plan; clasificación pendiente.')+'</p>').join('')+'</details>':'')+
- '<p class="mini">Fuentes: '+h.sources.map(esc).join(' · ')+'. La fecha de captura del formulario no mide la duración de la participación.</p></section>';
+ '<p class="mini">Fuentes: '+h.sources.map(esc).join(' · ')+'. La fecha de captura del formulario no mide la duración de la participación.</p></section>'+realInvitationAttendanceHtml(key);
 }
 const detailBeforeHistoricalWaves=openStakeholderDetail;
 const attendanceSummaryBeforeHistoricalWaves=pool9AttendanceSummary;
@@ -55,4 +55,37 @@ stakeholderGeneralProfile=function(p,...args){
   history+=followupWithWave(h.wave,()=>historicalParticipantHtml(p.key)+pool9StakeholderAttendance(p.key));
  }
  return history?html.replace('<p class="sgNote">',history+'<p class="sgNote">'):html;
+};
+function realInvitationAttendanceRows(key=''){
+ const h=historicalWaveData();if(!h?.realInvitations)return [];
+ return projectPlanningSessionStore().filter(s=>s.realInvitation).flatMap(s=>pool9AttendanceRows(s).filter(p=>!key||p.key===key).map(p=>({...p,session:s})));
+}
+function realInvitationAttendanceHtml(key=''){
+ const h=historicalWaveData(),r=h?.realInvitations;if(!r)return '';
+ const rows=realInvitationAttendanceRows(key),attended=rows.filter(x=>x.status==='attended').length,pending=rows.filter(x=>!x.status).length;
+ const outside=key?r.unmatchedEvidence.filter(x=>x.key===key):[];
+ return '<section class="procedureSection realInvitationAttendance"><div class="procedureSectionHead">Asistencia de documentación · convocatorias de Outlook</div>'+
+ '<p><b>'+attended+' de '+rows.length+' convocatorias · '+(rows.length?(100*attended/rows.length).toFixed(1)+' %':'N/D')+'</b> · '+pending+' sin registrar.</p>'+
+ '<p class="mini">Organizadora: Cinthya Zambrano. Título: Sesiones de Documentación de Procedimientos. Equipo implementador excluido, incluida Zuleth Vargas. Fuente: '+esc(r.sourceFile)+'. El porcentaje corresponde únicamente a las sesiones de documentación incluidas en ese reporte; los vacíos no son ausencias.</p>'+
+ (key?'<div class="stakeholderDetailTableWrap"><table class="stakeholderDetailTable"><thead><tr><th>Sesión / fecha</th><th>Horario / sala</th><th>Asistencia</th><th>Evidencia</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.session.sourceId)+' · '+esc(x.session.date)+'</td><td>'+esc(x.session.startTime)+'–'+esc(x.session.endTime)+' · '+esc(x.session.room)+'</td><td>'+esc(pool9AttendanceLabels()[x.status]||'Sin registrar')+'</td><td>'+esc(x.comment||'Sin marca ni formulario coincidente para esta convocatoria')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="4">Sin invitaciones identificadas para esta persona en el reporte de documentación.</td></tr>')+'</tbody></table></div>':'')+
+ (outside.length?'<details><summary>'+outside.length+' participaciones acreditadas fuera de estas convocatorias</summary>'+outside.map(x=>'<p>'+esc(x.date)+' · '+esc(x.block==='am'?'Mañana':'Tarde')+' · '+esc(x.reason)+'. '+x.proof.map(p=>esc(p.ref)).join(' · ')+'</p>').join('')+'</details>':'')+
+ '<details><summary>Alcance de la fuente</summary><p>'+esc(r.coverage)+'</p></details></section>';
+}
+const stakeholderBeforeRealInvitations=renderProjectStakeholders;
+renderProjectStakeholders=function(...args){return realInvitationAttendanceHtml()+stakeholderBeforeRealInvitations(...args);};
+const blockBeforeRealInvitations=sessionWritingBlock;
+sessionWritingBlock=function(s){return s?.realInvitation?(sessionMinutes(s.startTime)<810?'am':'pm'):blockBeforeRealInvitations(s);};
+const proceduresBeforeRealInvitations=followupSessionProcedures;
+followupSessionProcedures=function(s){
+ const rows=proceduresBeforeRealInvitations(s);if(!s?.realInvitation)return rows;
+ const h=historicalWaveData(),invited=new Set(sessionParticipants(s).map(p=>p.key)),block=sessionWritingBlock(s);
+ return rows.filter(unit=>Object.entries(h?.people||{}).some(([key,p])=>invited.has(key)&&p.relations.some(r=>r.flowIds.some(id=>unit.sourceIds.includes(id))&&r.sessions.some(m=>m.date===s.date&&m.block===block))));
+};
+const conflictsBeforeRealInvitations=sessionConflicts;
+sessionConflicts=function(s,...args){
+ return conflictsBeforeRealInvitations(s,...args).map(c=>{
+  const other=projectPlanningSessionStore().find(x=>x.id===c.id);
+  if(s?.realInvitation&&other?.realInvitation&&s.eventId!==other.eventId)c={...c,reasons:c.reasons.filter(r=>r!=='redacción duplicada en la misma jornada')};
+  return c;
+ }).filter(c=>c.reasons.length);
 };
