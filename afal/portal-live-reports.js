@@ -102,7 +102,7 @@ reportMonthlyDocumentsHtml=function(snapshot,legacy){
   for(const row of docs)stats.registeredTypes[row.type]=(stats.registeredTypes[row.type]||0)+1;
   stats.unlinked=docs.filter(r=>r.linkedToAfal===false).length;stats.noWave=docs.filter(r=>r.wave==='Sin ola').length;
  }
- return '<section class="execPortalDocuments"><h2>'+iconSvg('note')+' Documentación del proyecto · '+esc(general?'Todo el proyecto':snapshot.month)+'</h2>'+portalSummaryHtml(stats)+'</section>';
+ return '<section class="execPortalDocuments"><h2>'+iconSvg('note')+' Documentación del proyecto · '+esc(general?(executiveUI.wave==='all'?'Todo el proyecto':executiveUI.wave):snapshot.month+' · '+(executiveUI.wave==='all'?'Todas las olas':executiveUI.wave))+'</h2>'+portalSummaryHtml(stats)+'</section>';
 };
 const previousLivePortalSummary=portalSummaryHtml;
 portalSummaryHtml=function(stats,compact=false){
