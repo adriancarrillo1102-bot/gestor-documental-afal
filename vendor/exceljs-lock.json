@@ -1,0 +1,8 @@
+{
+  "package": "exceljs",
+  "version": "4.4.0",
+  "resolved": "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
+  "sha256": "7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9",
+  "license": "MIT",
+  "licenseFile": "EXCELJS-LICENSE.txt"
+}

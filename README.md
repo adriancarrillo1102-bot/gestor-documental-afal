@@ -53,3 +53,5 @@ La ola y la lista de identidades de procedimientos se guardan en los metadatos d
 ## Carga por lotes para comprobación
 
 `carga-prueba.html` utiliza la misma sesión del catálogo. Recibe un plan JSON revisado y una carpeta seleccionada por el operador. El plan y los originales no se publican en GitHub. Carga primero los procedimientos PRO y después los documentos relacionados; no crea registros ni modifica nomenclaturas. Cada archivo se comprueba por tamaño y SHA-256 antes de subir, se vincula mediante las funciones existentes y se descarga para verificar de nuevo su integridad. Los intentos fallidos quedan visibles en el resultado y pueden reintentarse. No asigna olas, relaciones o fechas históricas automáticamente.
+
+Las descargas de Avance por persona usan ExcelJS 4.4.0, incluido en `vendor/` con licencia MIT y archivo de integridad. El Excel contiene las tablas Por procedimiento y Por persona, con las columnas Total, Piloto y olas, y conserva los filtros de la vista.
