@@ -18,16 +18,19 @@ export function exportFile(document){
 export function safeName(value){
  return String(value||'Documento').normalize('NFC').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/\.{2,}/g,'_').replace(/[. ]+$/g,'').slice(0,160)||'Documento';
 }
-export function procedureExportPlan(procedure,related=[],pairs=[]){
+export function procedureExportPlan(procedure,related=[],pairs=[],downloadDate=new Date()){
  if(procedure?.type!=='PRO'||procedure.deleted_at)throw Error('Selecciona un procedimiento activo.');
  const documents=[procedure,...related.filter(d=>!d.deleted_at&&d.id!==procedure.id)].filter((d,i,all)=>all.findIndex(x=>x.id===d.id)===i);
  if(procedureLoadDetails(procedure,documents.slice(1),pairs).percent!==100)throw Error('Completa la carga de todos los documentos antes de descargar el expediente.');
+ const dateParts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Tijuana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(downloadDate);
+ const part=type=>dateParts.find(p=>p.type===type).value,date=part('year')+'-'+part('month')+'-'+part('day');
+ const root=(safeName(procedure.code)+'_'+safeName(procedure.name)).slice(0,140).replace(/[. ]+$/g,'')+'_'+date;
  const used=new Set();
- return {name:safeName(procedure.code)+'_Documentacion_completa.zip',entries:documents.map(d=>{
+ return {name:root+'.zip',root,entries:documents.map(d=>{
   const file=exportFile(d),index=folderIndex[d.type];
   if(index===undefined)throw Error('Tipo documental sin carpeta asignada: '+d.type);
   if(!file?.storage_path)throw Error('Archivo no disponible: '+d.code);
-  const folder=exportFolders[index],base=safeName(d.code)+'_'+safeName(file.name);
+  const folder=root+'/'+exportFolders[index],base=safeName(d.code)+'_'+safeName(file.name);
   let path=folder+'/'+base,n=2;
   while(used.has(path.toLowerCase())){const dot=base.lastIndexOf('.');path=folder+'/'+(dot>0?base.slice(0,dot)+'_'+n+base.slice(dot):base+'_'+n);n++;}
   used.add(path.toLowerCase());return {document:d,file,path};
@@ -36,7 +39,7 @@ export function procedureExportPlan(procedure,related=[],pairs=[]){
 
 export async function createProcedureZip(plan,{download,Zip=globalThis.JSZip,onProgress=()=>{}}){
  if(!Zip)throw Error('No se pudo cargar el generador ZIP. Actualiza la página y vuelve a intentar.');
- const zip=new Zip();for(const folder of exportFolders)zip.folder(folder);
+ const zip=new Zip();for(const folder of exportFolders)zip.folder(plan.root+'/'+folder);
  for(let i=0;i<plan.entries.length;i++){
   const entry=plan.entries[i];onProgress(`Descargando ${i+1} de ${plan.entries.length}: ${entry.document.code}`);
   try{

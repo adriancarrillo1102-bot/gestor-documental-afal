@@ -26,13 +26,13 @@ const server=http.createServer((req,res)=>{const file=path.join(root,new URL(req
    check(procedureLoadDetails(p,related,[]).percent===86,'PRO without final PDF incomplete');
    check(procedureLoadDetails({...p,files:[]},[],[]).percent===0,'Empty = 0%');
    let blocked=false;try{procedureExportPlan(p,partial,[pair])}catch{blocked=true}check(blocked,'Partial export blocked');
-   const plan=procedureExportPlan(p,related,[pair]);check(plan.entries.length===7,'One file per document');
+   const plan=procedureExportPlan({...p,name:'Nombre del procedimiento'},related,[pair],new Date('2026-12-05T02:00:00Z'));check(plan.name==='PRO001_Nombre del procedimiento_2026-12-04.zip','Name and Tijuana date');check(plan.entries.length===7,'One file per document');
    check(plan.entries.find(e=>e.document.type==='EXT').file.name.endsWith('.pdf'),'PDF only fallback');
    check(safeName('../../bad/name').includes('/')===false,'Safe paths');
    const duplicate=structuredClone(related);duplicate[5].code=duplicate[0].code;duplicate[5].files=[{...duplicate[0].files[0],id:'dup'}];const duplicatePlan=procedureExportPlan(p,duplicate,[pair]);check(new Set(duplicatePlan.entries.map(e=>e.path.toLowerCase())).size===7,'Duplicate names preserved');
    const updates=[],blob=await createProcedureZip(plan,{download:async()=>new Blob([bytes]),onProgress:text=>updates.push(text)});
    const zip=await JSZip.loadAsync(await blob.arrayBuffer());
-   for(const folder of exportFolders)check(zip.files[folder+'/']?.dir,'Folder '+folder);
+   for(const folder of exportFolders)check(zip.files[plan.root+'/'+folder+'/']?.dir,'Folder '+folder);
    for(const entry of plan.entries)check(await zip.file(entry.path).async('string')===new TextDecoder().decode(bytes),'ZIP payload intact');
    for(const download of [async()=>{throw Error('Sin permiso')},async()=>new Blob(['bad']),async()=>new Blob([new Uint8Array(bytes.length)])]){let failed=false;try{await createProcedureZip(plan,{download})}catch{failed=true}check(failed,'Network/size/hash errors block ZIP');}
    check(updates.some(x=>x.includes('Comprimiendo')),'Progress reported');
@@ -47,7 +47,8 @@ const server=http.createServer((req,res)=>{const file=path.join(root,new URL(req
    const p={id:'p',code:'PRO001',name:'Procedimiento de prueba',type:'PRO',macro:'TEST',meta:{owner:'Responsable',wave:'1',version:'1'}};
    const child={id:'d',code:'FOR001',name:'Formato de prueba',type:'FOR',macro:'TEST',meta:{owner:'Responsable',wave:'1',procedureIds:['p']}};
    window.fixture={partial:false,files:[{...base,id:'excel',document_id:'p',name:'Procedimiento.xlsx',sha256:'abc',storage_path:'excel'},{...base,id:'form',document_id:'d',name:'Formato.docx',storage_path:'form'}]};
-   const rows=table=>({gd_documents:[p,child],gd_files:fixture.files.filter(f=>!fixture.partial||f.id!=='form'),gd_macros:[{id:'TEST',name:'Macroproceso de prueba'}],gd_types:[{id:'PRO',name:'Procedimiento'},{id:'FOR',name:'Formato'}],gd_pdf_consultations:[{source_id:'excel',version:'1',storage_path:'p/excel/abc.pdf'}],gd_responsibles:[]}[table]||[]);
+   const second={...p,id:'q',code:'PRO010',name:'Árbol de documentación',meta:{...p.meta,owner:'Zeta'}};
+   const rows=table=>({gd_documents:[p,child,second],gd_files:fixture.files.filter(f=>!fixture.partial||f.id!=='form'),gd_macros:[{id:'TEST',name:'Macroproceso de prueba'}],gd_types:[{id:'PRO',name:'Procedimiento'},{id:'FOR',name:'Formato'}],gd_pdf_consultations:[{source_id:'excel',version:'1',storage_path:'p/excel/abc.pdf'}],gd_responsibles:[]}[table]||[]);
    window.supabase={createClient:()=>({rpc:async()=>({data:true}),from:table=>{const q={select:()=>q,is:()=>q,order:()=>q,eq:()=>q,range:async()=>({data:rows(table)}),single:async()=>({data:{role:'admin',is_general:true}})};return q},auth:{getUser:async()=>({data:{user:{email:'fixture@example.test'}}})},storage:{from:()=>({download:async()=>({data:new Blob([content])})})}})};
   `}));
   await app.goto('http://127.0.0.1:'+server.address().port+'/index.html');
@@ -56,11 +57,26 @@ const server=http.createServer((req,res)=>{const file=path.join(root,new URL(req
   await app.locator('#procedureInventoryRows [data-proc]').first().click();
   const button=app.locator('[data-download-procedure]');await button.waitFor();assert(await button.isEnabled());
   const appDownloadEvent=app.waitForEvent('download');await button.click();const appDownload=await appDownloadEvent;
-  const appZip=await JSZip.loadAsync(fs.readFileSync(await appDownload.path()));assert(appZip.file('1_Procedimiento/PRO001_Procedimiento.xlsx'));assert(appZip.file('2_Formatos_controlados/FOR001_Formato.docx'));
+  const appZip=await JSZip.loadAsync(fs.readFileSync(await appDownload.path()));const appRoot=appDownload.suggestedFilename().replace(/\.zip$/,'');assert(appRoot.startsWith('PRO001_Procedimiento de prueba_'));assert(appZip.file(appRoot+'/1_Procedimiento/PRO001_Procedimiento.xlsx'));assert(appZip.file(appRoot+'/2_Formatos_controlados/FOR001_Formato.docx'));
   await app.evaluate(()=>{fixture.partial=true;document.getElementById('refreshPreview').click()});
   await app.locator('#procedureData').getByText('50%',{exact:true}).waitFor();assert(await button.isDisabled());
+  await app.locator('#procedureBack').click();
+  const tableRows=app.locator('#procedureInventoryRows tr[data-proc]');assert.equal(await tableRows.count(),2);
+  await app.getByRole('searchbox',{name:'Filtrar por Procedimiento',exact:true}).fill('arbol');assert.equal(await tableRows.count(),1);assert.equal(await tableRows.first().getAttribute('data-proc'),'q');
+  await app.getByRole('searchbox',{name:'Filtrar por Responsable',exact:true}).fill('Responsable');assert.equal(await tableRows.count(),0);
+  await app.locator('#clearProcedureFilters').click();assert.equal(await tableRows.count(),2);
+  await app.locator('[data-procedure-sort="count"]').click();assert.equal(await tableRows.first().getAttribute('data-proc'),'q');
+  await app.locator('[data-procedure-sort="count"]').click();assert.equal(await tableRows.first().getAttribute('data-proc'),'p');
+  await app.locator('[data-procedure-sort="progress"]').click();assert.equal(await tableRows.first().getAttribute('data-proc'),'q');
+  await app.locator('[data-procedure-sort="progress"]').click();assert.equal(await tableRows.first().getAttribute('data-proc'),'p');
+  await app.getByRole('searchbox',{name:'Filtrar por Estado',exact:true}).fill('50%');assert.equal(await tableRows.count(),1);
+  await app.locator('#clearProcedureFilters').click();assert.equal(await tableRows.count(),2);assert.equal(await app.locator('th[aria-sort="none"][data-procedure-column]').count(),5);
+  await app.getByRole('searchbox',{name:'Filtrar por Código',exact:true}).fill('PRO010');assert.equal(await tableRows.count(),1);
+  await app.locator('#clearProcedureFilters').click();await app.getByRole('searchbox',{name:'Filtrar por Documentos relacionados',exact:true}).fill('0');assert.equal(await tableRows.count(),1);
+  await app.locator('#clearProcedureFilters').click();await app.setViewportSize({width:390,height:844});assert(await app.getByRole('searchbox',{name:'Filtrar por Código',exact:true}).isVisible());
   assert.deepEqual(errors,[]);
   console.log('PASS: browser ZIP generation and download; 5 folders; 7 intact files; editable priority; latest version; PDF fallback; 100%/86%/0%; partial blocked; safe paths; duplicate names; network, size and hash failures.');
   console.log('PASS: actual platform inventory and detail show 100%; ZIP button downloads editable files; refresh to 50% disables download; no uncaught browser errors.');
+  console.log('PASS: actual column searches, combined filters, accent-insensitive search, numeric sorting in both directions, reset and mobile header controls.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
