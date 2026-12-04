@@ -83,3 +83,5 @@ header{gap:20px}.header-right{display:flex;align-items:center;justify-content:fl
 @media(max-width:680px){
  .comparison-grid { grid-template-columns:1fr; grid-template-rows:repeat(2,minmax(0,1fr)); }
 }
+
+.procedure-export{display:grid;gap:8px;margin-bottom:20px}.procedure-export .primary{white-space:normal}.procedure-export [role="status"]{margin:0;font-size:13px;overflow-wrap:anywhere}.procedure-export button:disabled{opacity:.55;cursor:not-allowed}

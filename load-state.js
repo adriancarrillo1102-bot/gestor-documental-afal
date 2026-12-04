@@ -7,7 +7,9 @@ export function procedureLoadDetails(document,related=[],pairs=[]){
  if(!finalPdf)missing.push({documentId:document.id,code:document.code,name:document.name,kind:'pdf',description:'PDF final del procedimiento'+(excel?.version?' · versión '+excel.version:'')});
  for(const d of related)if(!(d.files||[]).some(f=>f.state==='ready'))missing.push({documentId:d.id,code:d.code,name:d.name,kind:'related',description:'Archivo del documento relacionado'});
  const any=files.length||related.some(d=>(d.files||[]).some(f=>f.state==='ready'));
- return {state:!missing.length?'loaded':any?'partial':'pending',missing};
+ const total=1+related.length,loaded=total-new Set(missing.map(item=>item.documentId)).size;
+ const percent=loaded===total?100:Math.min(99,Math.round(loaded/total*100));
+ return {state:!missing.length?'loaded':any?'partial':'pending',missing,total,loaded,percent};
 }
 export function documentLoadState(document,related=[],pairs=[]){
  if(document.type==='PRO')return procedureLoadDetails(document,related,pairs).state;
