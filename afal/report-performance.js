@@ -18,3 +18,12 @@ const renderBeforeReportReadCache=renderProjectView;
 renderProjectView=function(...args){return withReportReadCache(()=>renderBeforeReportReadCache.apply(this,args));};
 const personBeforeReportReadCache=renderPersonReport;
 renderPersonReport=function(...args){return withReportReadCache(()=>withReportUnifications(()=>personBeforeReportReadCache.apply(this,args)));};
+
+// Share attendance relations only within one read; the next render sees edits immediately.
+for(const name of ['computePersonReportSessionParticipation','personReportRowsWithParticipation'])memoizeReportRead(name,()=>name);
+memoizeReportRead('readStakeholderWaveStore',()=>projectWaveKey(state.projectWave));
+memoizeReportRead('followupWaveIds',wave=>projectWaveKey(wave));
+memoizeReportRead('unifiedProcedure',flow=>flow);
+memoizeReportRead('sessionProcedureAdditionalPeople',unit=>unit.key);
+memoizeReportRead('followupSessions',(data,flowId,wave=implementationCalendarWave())=>projectWaveKey(wave)+'|'+flowId);
+memoizeReportRead('sessionProcedureParticipation',(unit,person)=>unit.key+'|'+person.key);
