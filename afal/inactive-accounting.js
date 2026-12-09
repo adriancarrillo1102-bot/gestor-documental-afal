@@ -1,7 +1,7 @@
 // Reporting closure includes inactivation; actual document validation and portal registrations stay distinct.
 const INACTIVE_COLOR='#171f2a',INACTIVE_TRACK='#cbd0d6';
 function inactivationEntry(flow){return (parent.afalInactivationLedger||[]).find(e=>e.flowId===flow.id&&e.active);}
-function inactivationWave(flow){const entry=inactivationEntry(flow);return normalizeWaveDisplay(entry?.wave&&entry.wave!=='Sin ola'?entry.wave:ensureFlowMatrixMeta(flow).implementationWave)||'Sin ola';}
+function inactivationWave(flow){return normalizeWaveDisplay(ensureFlowMatrixMeta(flow).implementationWave)||'Sin ola';}
 let inactiveUnitReadScope=null,architectureClosureReadMap=null;
 function inactiveReportingUnits(){return inactiveUnitReadScope||computeInactiveReportingUnits();}
 function computeInactiveReportingUnits(){

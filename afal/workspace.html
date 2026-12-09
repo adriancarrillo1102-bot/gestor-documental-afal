@@ -456,9 +456,8 @@ body{font-family:var(--font-ui);font-size:var(--fs-body);line-height:1.35}
   grid-column:span 2;
 }
 
-.projectWaveNavWithUnassigned .projectNavBtn:nth-child(1),
-.projectWaveNavWithUnassigned .projectNavBtn:nth-child(2){grid-column:span 3}
-.projectWaveNavWithUnassigned .projectNavBtn:last-child{grid-column:7 / 11;grid-row:1}
+.projectWaveNav.projectWaveNavWithUnassigned{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.projectWaveNav.projectWaveNavWithUnassigned .projectNavBtn:nth-child(n){grid-column:auto;grid-row:auto;height:24px;min-height:24px}
 
 /* Estados documentales compactos: el texto completo sigue visible. */
 .implementationMatrix .implStatusSelect{

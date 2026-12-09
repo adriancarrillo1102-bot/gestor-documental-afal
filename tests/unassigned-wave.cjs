@@ -36,11 +36,20 @@ const server=http.createServer((req,res)=>{
    const button=[...document.querySelectorAll('.projectWaveNavWithUnassigned button')].find(b=>b.textContent==='Sin ola');
    const bounds=button.getBoundingClientRect(),parentBounds=button.parentElement.getBoundingClientRect();
    const checks={oldWave,unassigned,active:button.classList.contains('active'),fits:bounds.right<=parentBounds.right+1,assignedCarryover:followupBelongs(state.flows.find(f=>f.id==='one'),'Ola 3')};
+   const buttons=[...button.parentElement.children].map(b=>b.getBoundingClientRect());
+   checks.uniform=buttons.every(b=>Math.abs(b.width-bounds.width)<1&&b.height===bounds.height);
+   checks.rows=new Set(buttons.map(b=>b.top)).size;
+   f.matrix.status='Inactivo';parent.afalInactivationLedger=[{flowId:f.id,active:true,wave:'Ola 5'}];
+   setProjectWave('Ola 5');checks.inactiveOld=implementationRows().flatMap(u=>u.sourceIds);
+   setProjectWave('Sin ola');checks.inactiveUnassigned=implementationRows().flatMap(u=>u.sourceIds);
+   checks.inactiveOrigin=implementationRows().find(u=>u.sourceIds.includes(f.id))?.m.implementationWave;
+   checks.historicalWave=parent.afalInactivationLedger[0].wave;
    setProjectWave('General');checks.general=implementationRows().flatMap(u=>u.sourceIds);
    followupWaveIds=originalRefs;return checks;
   });
   assert(!result.oldWave.includes('three'));assert(result.unassigned.includes('three'));assert(!result.unassigned.includes('one'));
   assert(result.general.includes('three'));assert(result.assignedCarryover);assert(result.active);assert(result.fits);
+  assert(result.uniform);assert.equal(result.rows,2);assert(!result.inactiveOld.includes('three'));assert(result.inactiveUnassigned.includes('three'));assert.equal(result.inactiveOrigin,'Sin ola');assert.equal(result.historicalWave,'Ola 5');
   assert.deepEqual(errors,[]);console.log('PASS: Sin ola filter, stale followup excluded, assigned carryover retained, General coverage and button layout');
  }finally{await browser.close();server.close()}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1});
