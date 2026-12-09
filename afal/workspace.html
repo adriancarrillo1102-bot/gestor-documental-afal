@@ -456,6 +456,10 @@ body{font-family:var(--font-ui);font-size:var(--fs-body);line-height:1.35}
   grid-column:span 2;
 }
 
+.projectWaveNavWithUnassigned .projectNavBtn:nth-child(1),
+.projectWaveNavWithUnassigned .projectNavBtn:nth-child(2){grid-column:span 3}
+.projectWaveNavWithUnassigned .projectNavBtn:last-child{grid-column:7 / 11;grid-row:1}
+
 /* Estados documentales compactos: el texto completo sigue visible. */
 .implementationMatrix .implStatusSelect{
   box-sizing:border-box!important;
@@ -2918,7 +2922,7 @@ function renderProjectView(){
   const __projectContext=captureProjectRenderContext();
   $('#crumb').innerHTML='';
   const sections=[['definition','Definición'],['planning','Planificación'],['documentation','Documentación de procedimientos'],['reports','Reportes']];
-  const waves=getWaveCatalog();
+  const waves=state.projectSection==='documentation'?[...getWaveCatalog().filter(w=>normText(w)!=='sin ola'),'Sin ola']:getWaveCatalog();
   const primaryNav=sections.map(([k,l])=>`<button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${state.projectSection===k?'active':''}" type="button" onclick="setProjectSection('${k}')">${l}</button>`).join('');
   if(state.projectSection==='planning'){
     if(!['general','wave','prework','stakeholders'].includes(state.projectPlanningTab))state.projectPlanningTab='prework';
@@ -2929,7 +2933,7 @@ function renderProjectView(){
     $('#view').innerHTML=`<div class="projectShell">${fixed}${content}</div>`;
   }else if(state.projectSection==='documentation'){
     const implementationViewRows=implementationRows();
-    const fixed=`<div class="projectFixed"><div class="projectTopLine"><div class="projectTitle"><h2>${iconSvg('process','projectHeadingIcon')} Gestión del proyecto</h2></div><div class="projectPrimaryNav">${primaryNav}</div></div><div class="projectPlanningLine"><div class="projectPlanningNavs"><section class="projectSubBlock"><h3 class="projectSectionHeading">${iconSvg('note')} Documentación de procedimientos</h3><div class="projectSubNav projectDocumentationNav"><button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn active" type="button" aria-current="page">Seguimiento de Ola</button></div></section><section class="projectWaveBlock"><h3 class="projectSectionHeading">${iconSvg('wave')} Ola de implementación</h3><div class="projectWaveNav projectWaveNavDocumentation"><button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${normText(state.projectWave)==='general'?'active':''}" type="button" onclick="setProjectWave('General')">General</button>${waves.map(w=>`<button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${normText(w)===normText(state.projectWave)?'active':''}" type="button" onclick="setProjectWave('${esc(w)}')">${esc(w)}</button>`).join('')}</div></section></div>${renderImplementationSummaryInline(implementationSummaryData(implementationViewRows))}</div></div>`;
+    const fixed=`<div class="projectFixed"><div class="projectTopLine"><div class="projectTitle"><h2>${iconSvg('process','projectHeadingIcon')} Gestión del proyecto</h2></div><div class="projectPrimaryNav">${primaryNav}</div></div><div class="projectPlanningLine"><div class="projectPlanningNavs"><section class="projectSubBlock"><h3 class="projectSectionHeading">${iconSvg('note')} Documentación de procedimientos</h3><div class="projectSubNav projectDocumentationNav"><button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn active" type="button" aria-current="page">Seguimiento de Ola</button></div></section><section class="projectWaveBlock"><h3 class="projectSectionHeading">${iconSvg('wave')} Ola de implementación</h3><div class="projectWaveNav projectWaveNavDocumentation projectWaveNavWithUnassigned"><button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${normText(state.projectWave)==='general'?'active':''}" type="button" onclick="setProjectWave('General')">General</button>${waves.map(w=>`<button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${normText(w)===normText(state.projectWave)?'active':''}" type="button" onclick="setProjectWave('${esc(w)}')">${esc(w)}</button>`).join('')}</div></section></div>${renderImplementationSummaryInline(implementationSummaryData(implementationViewRows))}</div></div>`;
     $('#view').innerHTML=`<div class="projectShell docShell">${fixed}${renderProjectImplementation(implementationViewRows)}</div>`;
   }else if(state.projectSection==='reports'){
     $('#view').innerHTML=`<div class="projectShell execShell"><div class="projectFixed"><div class="projectTopLine"><div class="projectTitle"><h2>Gestión del proyecto</h2></div><div class="projectPrimaryNav">${primaryNav}</div></div></div>${renderProjectReports()}</div>`;
@@ -3527,7 +3531,11 @@ function followupWithWave(wave,read){const old=state.projectWave;state.projectWa
 function followupRefsForWave(wave){return followupWithWave(wave,()=>Object.values(readStakeholderStore()).flatMap(d=>carryoverRefs(d)))}
 function followupAllRefIds(){const ids=new Set();for(const wave of getWaveCatalog())for(const ref of followupRefsForWave(wave))ids.add(ref.flowId);return ids}
 function followupWaveIds(wave){return new Set(followupRefsForWave(wave).map(r=>r.flowId))}
-function followupBelongs(f,wave){return normText(ensureFlowMatrixMeta(f).implementationWave)===normText(wave)||followupWaveIds(wave).has(f.id)}
+function followupBelongs(f,wave){
+ const origin=normalizeWaveDisplay(ensureFlowMatrixMeta(f).implementationWave),unassigned=!origin||normText(origin)==='sin ola';
+ if(normText(wave)==='sin ola')return unassigned;
+ return !unassigned&&(normText(origin)===normText(wave)||followupWaveIds(wave).has(f.id));
+}
 function followupOrigins(unit){return [...new Set(unit.sourceFlows.map(f=>ensureFlowMatrixMeta(f).implementationWave||'Sin ola'))].join(' · ')}
 function followupWaves(unit){return getWaveCatalog().filter(w=>unit.sourceFlows.some(f=>followupBelongs(f,w)))}
 function followupOriginFor(flowId){const f=architectureRows().find(f=>f.id===flowId);return normalizeWaveDisplay(f&&ensureFlowMatrixMeta(f).implementationWave)||'Sin ola'}
