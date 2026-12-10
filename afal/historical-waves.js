@@ -100,6 +100,27 @@ function realInvitationDeclaredSummary(key,rows){
 }
 const stakeholderBeforeRealInvitations=renderProjectStakeholders;
 renderProjectStakeholders=function(...args){return realInvitationAttendanceHtml()+stakeholderBeforeRealInvitations(...args);};
+const participationBeforeHistoricalPilot=computePersonReportSessionParticipation;
+computePersonReportSessionParticipation=function(...args){
+ const evidence=participationBeforeHistoricalPilot(...args);
+ if(historicalWaveData('Piloto')?.realInvitations?.scope!=='pilot-implementation')return evidence;
+ return followupWithWave('Piloto',()=>{
+  const units=implementationDocumentUnits(architectureRows()).filter(u=>!u.inactive&&u.generalStatus!=='Inactivo'&&u.sourceFlows.some(f=>projectWaveKey(ensureFlowMatrixMeta(f).implementationWave)==='piloto'));
+  for(const session of projectPlanningSessionStore()){
+   if(!session.outlookInvitation||sessionParticipantSource(session)!=='procedure'||!session.date||session.date>implementationLocalDate())continue;
+   for(const person of pool9AttendanceRows(session).filter(p=>['attended','partial'].includes(p.status))){
+    for(const unit of units){
+     if(!sessionProcedureParticipation(unit,person))continue;
+     const name=catalogByName('person',person.name)?.name||person.name;
+     if(!evidence.has(unit.key))evidence.set(unit.key,[]);
+     const rows=evidence.get(unit.key);
+     if(!rows.some(r=>r.sessionId===session.id&&normText(r.name)===normText(name)))rows.push({name,wave:'Piloto',sessionId:session.id,date:session.date,status:person.status,source:person.comment||'Asistencia registrada en taller del piloto'});
+    }
+   }
+  }
+  return evidence;
+ });
+};
 const planningWeeksBeforeHistoricalAgendas=planningWeekEntries;
 planningWeekEntries=function(...args){
  const weeks=planningWeeksBeforeHistoricalAgendas(...args),h=historicalWaveData();
