@@ -66,10 +66,11 @@ function realInvitationAttendanceExcluded(key){
 }
 function realInvitationAttendanceRows(key=''){
  const h=historicalWaveData();if(!h?.realInvitations)return [];
- return projectPlanningSessionStore().filter(s=>s.realInvitation).flatMap(s=>pool9AttendanceRows(s).filter(p=>(!key||p.key===key)&&!realInvitationAttendanceExcluded(p.key)).map(p=>({...p,session:s})));
+ return projectPlanningSessionStore().filter(s=>s.realInvitation||(h.realInvitations.scope==='pilot-implementation'&&s.outlookInvitation)).flatMap(s=>pool9AttendanceRows(s).filter(p=>(!key||p.key===key)&&!realInvitationAttendanceExcluded(p.key)).map(p=>({...p,session:s})));
 }
 function realInvitationAttendanceHtml(key=''){
  const h=historicalWaveData(),r=h?.realInvitations;if(!r)return '';
+ if(r.scope==='pilot-implementation')return pilotInvitationAttendanceHtml(key,h);
  const exclusions=r.attendanceExclusions;
  if(key&&realInvitationAttendanceExcluded(key)){
   const excluded=exclusions.participants.find(p=>p.key===key);
@@ -99,6 +100,22 @@ function realInvitationDeclaredSummary(key,rows){
 }
 const stakeholderBeforeRealInvitations=renderProjectStakeholders;
 renderProjectStakeholders=function(...args){return realInvitationAttendanceHtml()+stakeholderBeforeRealInvitations(...args);};
+function pilotInvitationAttendanceHtml(key,h){
+ const r=h.realInvitations,rows=realInvitationAttendanceRows(key),attended=rows.filter(x=>x.status==='attended').length,pending=rows.filter(x=>!x.status).length;
+ return '<section class="procedureSection realInvitationAttendance"><div class="procedureSectionHead">Agendas y asistencia · Implementación Piloto</div><p><b>'+attended+' de '+rows.length+' convocatorias · '+(rows.length?(100*attended/rows.length).toFixed(1)+' %':'N/D')+'</b> · '+pending+' sin registrar.</p><p class="mini">Organizador principal: '+esc(r.organizer)+' ('+esc(r.organizerEmail)+'). Se conserva el organizador real de cada evento. Equipo implementador y recursos excluidos. '+(r.attendanceDeclaration?'Asistencia confirmada por el usuario: todos los convocados del piloto asistieron. Esta declaración es la fuente de asistencia; las respuestas de Outlook se conservan por separado.':'Las respuestas a las invitaciones no acreditan asistencia.')+'</p>'+
+ (key?'<div class="stakeholderDetailTableWrap"><table class="stakeholderDetailTable"><thead><tr><th>Sesión / fecha</th><th>Horario / sala</th><th>Invitación / respuesta</th><th>Asistencia y fuente</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.session.sourceId)+' · '+esc(x.session.date)+'<br>'+esc(x.session.title)+'</td><td>'+esc(x.session.startTime)+'–'+esc(x.session.endTime)+' · '+esc(x.session.room)+'</td><td>'+esc(x.invitationType||'')+' · '+esc(x.response||'Sin respuesta')+'</td><td>'+esc(pool9AttendanceLabels()[x.status]||'Sin registrar')+'<br>'+esc(x.comment||'Sin registro de asistencia')+'</td></tr>').join('')+'</tbody></table></div>':'')+'<details><summary>Alcance y pendientes de la extracción</summary><p>'+esc(r.coverage)+'</p></details></section>';
+}
+const stakeholderRowsBeforeHistoricalParticipants=projectStakeholderRows;
+projectStakeholderRows=function(...args){
+ const rows=stakeholderRowsBeforeHistoricalParticipants(...args),h=historicalWaveData();
+ for(const p of Object.values(h?.people||{})){
+  if(rows.some(r=>r.key===p.key)||!p.historicalOnly)continue;
+  const data=stakeholderData(p.key);
+  if(!data.manualIncluded)continue;
+  rows.push({key:p.key,personId:'',name:p.name,role:p.sourceRole||p.role,relations:[],documenterProcedureIds:new Set(),automatic:false,manual:true,data,procedureCount:0,requiredHours:0,scheduledHours:0,sessions:0,completion:'Sin programación de procedimientos',origin:'Histórico · '+h.wave});
+ }
+ return rows.sort((a,b)=>a.name.localeCompare(b.name,'es'));
+};
 const blockBeforeRealInvitations=sessionWritingBlock;
 sessionWritingBlock=function(s){return s?.realInvitation?(sessionMinutes(s.startTime)<810?'am':'pm'):blockBeforeRealInvitations(s);};
 const proceduresBeforeRealInvitations=followupSessionProcedures;
