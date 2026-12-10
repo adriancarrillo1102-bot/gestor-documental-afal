@@ -3,6 +3,10 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/afigueroa/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'afal/workspace.html'),'utf8');
+const entrySource=fs.readFileSync(path.join(root,'afal/index.html'),'utf8'),loaderSource=fs.readFileSync(path.join(root,'afal/trial.js'),'utf8');
+const loaderVersion=entrySource.match(/src="trial\.js\?v=([^"<]+)"/)?.[1],workspaceVersion=loaderSource.match(/frame\.src='workspace\.html\?v=([^']+)'/)?.[1];
+assert(loaderVersion&&workspaceVersion,'version both the entry module and the workspace');assert.equal(loaderVersion,workspaceVersion,'entry must request the same release as the corrected workspace, bypassing cached loaders');
+
 for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(match[1].trim())new vm.Script(match[1]);
 const flow=(id,wave)=>({id,name:'Procedimiento '+id,architectureRow:true,macroId:'macro',processId:'process',laneId:'lane',sources:[],matrix:{macroOriginal:'Macro',macroFinal:'Macro',processOriginal:'Proceso',processFinal:'Proceso',procedureOriginal:'Procedimiento '+id,procedureFinal:'Procedimiento '+id,procedureNumber:'TEST-'+id,implementationWave:wave,status:'No Iniciado',completedDate:''}});
 const values=[flow('one','Ola 1'),flow('two','Ola 1'),flow('three','Ola 3'),flow('four','Ola 3')];
