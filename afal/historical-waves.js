@@ -22,7 +22,7 @@ function historicalParticipantHtml(key){
  '<p><b>Nombre en la fuente:</b> '+esc(p.sourceNames.join(' / '))+'<br><b>Puesto en la fuente:</b> '+esc(p.sourceRole||p.relations[0]?.sourceRole||p.role)+'<br><b>Área / departamento:</b> '+esc([p.area,p.department].filter(Boolean).join(' / ')||'No registrado en Stakeholders')+'<br><b>Grupo:</b> '+esc([p.group,p.subgroup].filter(Boolean).join(' / ')||'No registrado en Stakeholders')+'<br><b>Confirmado por:</b> '+esc(p.confirmedBy||'No registrado')+'</p>'+
  '<p>'+p.relations.length+' procedimientos en el Excel histórico · '+sessions.length+' sesiones vinculadas. Las asignaciones vigentes se muestran en Participación en Arquitectura. '+(markedAttendance?'Por criterio confirmado, las marcas Mañana/Tarde de Documentación de Procedimientos acreditan asistencia del participante indicado. Se cuenta una vez por fecha y jornada, aunque tenga varios procedimientos. N/A y vacíos no acreditan asistencia.':'Las marcas Mañana/Tarde son programación; la asistencia se acredita por separado.')+'</p>'+
  '<div class="stakeholderDetailTableWrap"><table class="stakeholderDetailTable"><thead><tr><th>Procedimiento histórico</th><th>'+(markedAttendance?'Sesiones acreditadas':'Sesiones programadas')+'</th><th>Estado en la fuente</th></tr></thead><tbody>'+p.relations.map(r=>'<tr><td>'+esc(r.sourceCode)+'<br>'+esc(r.name)+'</td><td>'+r.sessions.map(s=>esc(s.date)+' · '+esc(s.value)).join('<br>')+(r.sessions.length?'':'Sin marca')+'</td><td>'+esc(r.sourceStatus)+(r.sourceComment?'<br>'+esc(r.sourceComment):'')+'</td></tr>').join('')+(p.relations.length?'':'<tr><td colspan="3">Sin procedimiento como titular en la hoja histórica; conserva su participación y asistencia.</td></tr>')+'</tbody></table></div>'+
- (findings.length?'<details><summary>'+findings.length+' diferencias conservadas entre fuentes</summary>'+findings.map(x=>'<p>'+esc(x.date)+' · Formulario, fila '+esc(x.row)+': '+esc(x.selected)+(x.session?' · Calendario: '+esc(x.session):' · Sin sesión identificada en el plan; clasificación pendiente.')+'</p>').join('')+'</details>':'')+
+ (findings.length?'<details><summary>'+findings.length+' diferencias conservadas entre fuentes</summary>'+findings.map(x=>x.description?'<p>'+esc(x.description)+'</p>':'<p>'+esc(x.date)+' · Formulario, fila '+esc(x.row)+': '+esc(x.selected)+(x.session?' · Calendario: '+esc(x.session):' · Sin sesión identificada en el plan; clasificación pendiente.')+'</p>').join('')+'</details>':'')+
  '<p class="mini">Fuentes: '+h.sources.map(esc).join(' · ')+'. La fecha de captura del formulario no mide la duración de la participación.</p></section>'+realInvitationAttendanceHtml(key);
 }
 const detailBeforeHistoricalWaves=openStakeholderDetail;
@@ -100,6 +100,17 @@ function realInvitationDeclaredSummary(key,rows){
 }
 const stakeholderBeforeRealInvitations=renderProjectStakeholders;
 renderProjectStakeholders=function(...args){return realInvitationAttendanceHtml()+stakeholderBeforeRealInvitations(...args);};
+const planningWeeksBeforeHistoricalAgendas=planningWeekEntries;
+planningWeekEntries=function(...args){
+ const weeks=planningWeeksBeforeHistoricalAgendas(...args),h=historicalWaveData();
+ if(h?.realInvitations?.scope!=='pilot-implementation')return weeks;
+ const calendar=projectWaveCalendar(),dates=projectPlanningSessionStore().map(s=>s.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));
+ for(const date of dates){
+  const monday=stakeholderMonday(date);if(weeks.some(w=>w[0]===monday))continue;
+  weeks.push([monday,Array.from({length:5},(_,weekday)=>{const day=stakeholderAddDays(monday,weekday);return{date:day,weekday,holiday:!!calendar.holidays[day],reason:calendar.holidays[day]?.reason||''}}),'Agenda histórica del piloto']);
+ }
+ return weeks.sort((a,b)=>a[0].localeCompare(b[0]));
+};
 function pilotInvitationAttendanceHtml(key,h){
  const r=h.realInvitations,rows=realInvitationAttendanceRows(key),attended=rows.filter(x=>x.status==='attended').length,pending=rows.filter(x=>!x.status).length;
  return '<section class="procedureSection realInvitationAttendance"><div class="procedureSectionHead">Agendas y asistencia · Implementación Piloto</div><p><b>'+attended+' de '+rows.length+' convocatorias · '+(rows.length?(100*attended/rows.length).toFixed(1)+' %':'N/D')+'</b> · '+pending+' sin registrar.</p><p class="mini">Organizador principal: '+esc(r.organizer)+' ('+esc(r.organizerEmail)+'). Se conserva el organizador real de cada evento. Equipo implementador y recursos excluidos. '+(r.attendanceDeclaration?'Asistencia confirmada por el usuario: todos los convocados del piloto asistieron. Esta declaración es la fuente de asistencia; las respuestas de Outlook se conservan por separado.':'Las respuestas a las invitaciones no acreditan asistencia.')+'</p>'+
