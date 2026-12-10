@@ -43,6 +43,8 @@ async function openTrial(){
  window.afalOrganization=organization;
  const versions=new Map(edits.data.map(x=>[x.key,x.version]));
  window.afalTrialEdits=edits.data;
+ window.afalReadGeneralPlan=async()=>{const {data,error}=await client.rpc('afal_general_plan_read').abortSignal(AbortSignal.timeout(15000));if(error)throw Error(error.message);return data;};
+ window.afalSaveGeneralPlan=async(id,version,patch)=>{const {data,error}=await client.rpc('afal_general_plan_save',{p_id:id,p_expected:version,p_patch:patch}).abortSignal(AbortSignal.timeout(15000));if(error)throw Error(error.message);return data;};
  window.afalReadOriginalArchitecture2025=async(file=false)=>{
   const {data,error}=await client.rpc('afal_architecture_original_2025_read',{p_file:!!file}).abortSignal(AbortSignal.timeout(15000));
   if(error)throw Error(error.message);return data;
@@ -150,7 +152,7 @@ async function openTrial(){
  window.afalTrialSnapshot=snapshot;
  login.hidden=true;
  exit.hidden=false;
- frame.src='workspace.html?v=20261210-original-2025-4';
+ frame.src='workspace.html?v=20261210-plan-1';
  frame.hidden=false;
  document.getElementById('account').hidden=false;
  document.getElementById('accounts').hidden=role!=='manager';
