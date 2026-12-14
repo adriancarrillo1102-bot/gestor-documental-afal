@@ -2814,7 +2814,21 @@ function projectSessionDateOptions(current=''){return stakeholderCalendarDates(p
 function planningAddMinutes(time,minutes){const [h,m]=String(time||'09:00').split(':').map(Number),n=Math.min(18*60,(h*60+m)+(Number(minutes)||0));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 
 
-async function deleteProjectSession(id){const before=snapshotStateForPersistence(),store=projectPlanningSessionStore(),i=store.findIndex(x=>String(x.id)===String(id));if(i<0)return;store.splice(i,1);if(!await persistStateChange(before))return;closeModal();renderProjectView()}
+const projectSessionDeletes=new Set();
+async function deleteProjectSession(id){
+ if(!parent.afalCanEdit){inputAlert('Tu cuenta tiene acceso de sólo lectura.');return false;}
+ const wave=projectWaveKey(),key='calendar-sessions:'+wave,store=projectPlanningSessionStore();
+ if(projectSessionDeletes.has(wave)||!store.some(s=>String(s.id)===String(id)))return false;
+ const sessions=mutableClone(store.filter(s=>String(s.id)!==String(id)));
+ projectSessionDeletes.add(wave);
+ try{
+  await parent.afalTrialCommit([{key,payload:{sessions}}]);
+  state.projectPlanningSessions[wave]=sessions;
+  if(poolSelectedSession===id)poolSelectedSession='';
+  closeModal();renderProjectView();return true;
+ }catch(error){inputAlert('No se eliminó la sesión. '+error.message);return false;}
+ finally{projectSessionDeletes.delete(wave);}
+}
 
 function changeProjectCalendarWeek(delta){const k=projectWaveKey(),weeks=planningWeekEntries();state.projectCalendarWeekIndex[k]=Math.max(0,Math.min(weeks.length-1,Number(state.projectCalendarWeekIndex[k]||0)+delta));renderProjectView()}
 function renderProjectPlanByWave(){return`<div class="projectPlanWorkspace"><div class="planPanelHead" style="border:1px solid #DDE7EC;border-radius:10px;background:#fff"><div><h3>Plan por Ola · ${esc(state.projectWave)}</h3><p>Actividades por Ola y Calendario comparten la misma Ola y la misma fuente temporal.</p></div><div class="planInnerTabs"><button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${state.projectPlanView!=='calendar'?'active':''}" onclick="setProjectPlanView('activities')">Actividades por Ola</button><button data-afal-pad="p_5px_5px_5px_5px" class="projectNavBtn ${state.projectPlanView==='calendar'?'active':''}" onclick="setProjectPlanView('calendar')">Calendario</button></div></div>${renderUnconfirmedUnifiedForWave()}${state.projectPlanView==='calendar'?renderProjectCalendar():renderWaveActivities()}</div>`}
