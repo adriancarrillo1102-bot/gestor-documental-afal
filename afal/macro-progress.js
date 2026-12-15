@@ -16,6 +16,7 @@ function macroProgressBar(row){
  }).join('')+'</div><strong class="macroProgressPercent" aria-label="Avance total '+percent+' por ciento">'+percent+'<small>%</small></strong></div>';
 }
 function renderMacroProgressTable(rows){
+ rows=[...rows].sort((a,b)=>(b.total?b.complete/b.total:0)-(a.total?a.complete/a.total:0)||a.name.localeCompare(b.name,'es'));
  return '<div class="macroProgress"><table class="macroProgressTable"><colgroup><col class="macroNameCol">'+MACRO_PROGRESS_STATES.map(()=>'<col class="macroCountCol">').join('')+'<col class="macroBarCol"></colgroup><thead><tr><th scope="col">Macroproceso</th>'+MACRO_PROGRESS_STATES.map(s=>'<th scope="col" style="color:'+({"No Iniciado":'#5b6c78',"En Proceso":'#956b00',"Por validar":'#26749e',"En correcciones":'#a85620',Validado:'#23713d',Inactivo:'#171f2a'}[s.key])+'"><span class="macroStatusTitle"><i style="background:'+s.color+'"></i>'+s.label+'</span></th>').join('')+'<th scope="col">Estados y avance total</th></tr></thead><tbody>'+rows.map(row=>'<tr><th scope="row">'+esc(row.name)+'</th>'+MACRO_PROGRESS_STATES.map(s=>'<td class="macroStatusCount">'+(row.counts[s.key]||0)+'</td>').join('')+'<td>'+macroProgressBar(row)+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="8">Sin procedimientos en el alcance seleccionado.</td></tr>')+'</tbody></table></div><p class="macroProgressNote">Avance total: procedimientos documentados + inactivos / total. Cada segmento indica su cantidad; los segmentos pequeños conservan un ancho mínimo para facilitar su lectura.</p>';
 }
 function executiveMacroProgressRows(units){
@@ -45,7 +46,7 @@ executiveContent=function(snapshot=executiveSnapshot()){
 const MACRO_PROGRESS_CSS=`
 .execReport{max-width:none;width:100%;margin:0}
 .dashboard .dashGrid{grid-template-columns:1fr}
-.executiveMacroProgress,.dashboard .dashPanel:has(.macroProgress){max-width:1680px;width:100%;margin-left:auto;margin-right:auto}
+.executiveMacroProgress,.dashboard .dashPanel:has(.macroProgress){max-width:none;width:100%;margin-left:0;margin-right:0}
 .macroProgress{overflow-x:auto;width:100%;margin-top:12px}
 .macroProgressTable{width:100%;min-width:1160px;table-layout:fixed;border-collapse:collapse;font:14px/1.4 'Segoe UI',Arial,sans-serif}
 .macroProgressTable .macroNameCol{width:24%}.macroProgressTable .macroCountCol{width:7%}.macroProgressTable .macroBarCol{width:34%}
