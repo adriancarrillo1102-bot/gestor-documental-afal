@@ -45,22 +45,23 @@ executiveContent=function(snapshot=executiveSnapshot()){
 const MACRO_PROGRESS_CSS=`
 .execReport{max-width:none;width:100%;margin:0}
 .dashboard .dashGrid{grid-template-columns:1fr}
+.executiveMacroProgress,.dashboard .dashPanel:has(.macroProgress){max-width:1680px;width:100%;margin-left:auto;margin-right:auto}
 .macroProgress{overflow-x:auto;width:100%;margin-top:12px}
 .macroProgressTable{width:100%;min-width:1160px;table-layout:fixed;border-collapse:collapse;font:14px/1.4 'Segoe UI',Arial,sans-serif}
 .macroProgressTable .macroNameCol{width:24%}.macroProgressTable .macroCountCol{width:7%}.macroProgressTable .macroBarCol{width:34%}
-.macroProgressTable th,.macroProgressTable td{padding:14px 8px;border-bottom:1px solid #e0e8ee;vertical-align:middle}
+.macroProgressTable th,.macroProgressTable td{padding:10px 8px;border-bottom:1px solid #e0e8ee;vertical-align:middle}
 .macroProgressTable thead th{background:#f1f6f9;font-weight:700;text-align:center;font-size:13px;white-space:normal}
 .macroProgressTable thead th:first-child,.macroProgressTable tbody th{text-align:left}
 .macroProgressTable tbody th{font-size:14px;font-weight:600;color:#24465e;overflow-wrap:anywhere}
 .macroProgressTable .macroStatusCount{text-align:center;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
 .macroStatusTitle{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap}.macroStatusTitle i{width:8px;height:8px;border-radius:2px;flex:none}
 .macroProgressSummary{display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:12px;align-items:center}
-.macroStatusBar{height:42px;display:flex;gap:1px;background:#edf1f4;border-radius:6px;overflow:hidden}
+.macroStatusBar{height:36px;display:flex;gap:1px;background:#edf1f4;border-radius:6px;overflow:hidden}
 .macroStatusBar>span{flex-basis:0;min-width:27px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .macroProgressPercent{font-size:23px;color:#005b7e;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.macroProgressPercent small{font-size:14px;margin-left:2px}
 .macroProgressNote{font-size:11px;color:#60798b;margin:10px 0 0}
 .dashboard .dashPanel:has(.macroProgress)>h3{font-size:18px}
-.execReport .macroProgressTable th,.execReport .macroProgressTable td{padding:14px 8px}
+.execReport .macroProgressTable th,.execReport .macroProgressTable td{padding:10px 8px}
 .execReport .macroProgressTable thead th{font-size:13px;text-align:center}.execReport .macroProgressTable thead th:first-child{text-align:left}
 .execReport .macroProgressTable .macroStatusCount{text-align:center;font-size:16px}
 .execReport .macroProgressTable tbody th{font-size:14px}
