@@ -1,15 +1,23 @@
-// Match the evidence and wave scope used by the participant report.
-let stakeholderParticipationReading=false;
+// Stakeholder participation follows recorded attendance, independently of current procedure assignments.
 function stakeholderParticipationIndex(){
- if(stakeholderParticipationReading)return new Map();
- stakeholderParticipationReading=true;
- try{
- const index=new Map();
- for(const entries of personReportSessionParticipation().values())for(const e of entries){
-  const key=normText(e.name);if(!index.has(key))index.set(key,new Set());index.get(key).add(projectWaveKey(e.wave));
+ const index=new Map(),today=implementationLocalDate(),visited=new Set();
+ const waves=[...getWaveCatalog(),...Object.keys(state.projectWavePlans||{}),...Object.keys(state.projectPlanningSessions||{})];
+ for(const wave of waves){const waveKey=projectWaveKey(wave);if(visited.has(waveKey))continue;visited.add(waveKey);
+  followupWithWave(wave,()=>{
+   const attendance=projectWavePlan().attendance||{};
+   for(const session of projectPlanningSessionStore()){
+    const source=sessionParticipantSource(session),pilot=waveKey==='piloto'&&session.outlookInvitation&&historicalWaveData(wave)?.realInvitations?.scope==='pilot-implementation';
+    if(source!=='writing'&&!(pilot&&source==='procedure'))continue;
+    if(!session.date||session.date>today)continue;
+    for(const [key,entry] of Object.entries(attendance[session.id]||{})){
+     if(!['attended','partial'].includes(entry?.status))continue;
+     const name=entry.name||(key.startsWith('person:')?catalogEntry('person',key.slice(7))?.name:'');
+     if(!name)continue;const identity=normText(name);if(!index.has(identity))index.set(identity,new Set());index.get(identity).add(waveKey);
+    }
+   }
+  });
  }
  return index;
- }finally{stakeholderParticipationReading=false}
 }
 memoizeReportRead('stakeholderParticipationIndex',()=> 'participation');
 function stakeholderParticipationLabel(name,wave,index){
@@ -18,6 +26,6 @@ function stakeholderParticipationLabel(name,wave,index){
 }
 function stakeholderParticipationBadge(label){return '<span class="stakeholderCompletion '+(label==='Ya participó'?'complete':'incomplete')+'">'+esc(label)+'</span>';}
 const stakeholderRowsBeforeParticipation=projectStakeholderRows;
-projectStakeholderRows=function(...args){return withReportReadCache(()=>{const index=stakeholderParticipationIndex();return stakeholderRowsBeforeParticipation.apply(this,args).map(x=>({...x,participation:stakeholderParticipationLabel(x.name,state.projectWave,index)}));});};
+projectStakeholderRows=function(...args){return withReportReadCache(()=>{const index=stakeholderParticipationIndex();return stakeholderRowsBeforeParticipation.apply(this,args).map(x=>({...x,participation:stakeholderParticipationLabel(x.name,'General',index)}));});};
 const stakeholderGeneralBeforeParticipation=stakeholderGeneralData;
-stakeholderGeneralData=function(...args){return withReportReadCache(()=>{const index=stakeholderParticipationIndex(),data=stakeholderGeneralBeforeParticipation.apply(this,args);return {...data,people:data.people.map(p=>({...p,participation:stakeholderParticipationLabel(p.name,'General',index),sections:p.sections.map(s=>({...s,participation:stakeholderParticipationLabel(p.name,s.wave,index)}))}))};});};
+stakeholderGeneralData=function(...args){return withReportReadCache(()=>{const index=stakeholderParticipationIndex(),data=stakeholderGeneralBeforeParticipation.apply(this,args);return {...data,people:data.people.map(p=>({...p,participation:stakeholderParticipationLabel(p.name,'General',index),sections:p.sections.map(s=>({...s,participation:stakeholderParticipationLabel(p.name,'General',index)}))}))};});};
