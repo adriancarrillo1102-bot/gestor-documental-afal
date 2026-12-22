@@ -1,0 +1,9 @@
+/* Let the header size naturally and keep every project section reachable. */
+.app.project-view{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.app.project-view>.top{flex:0 0 auto}
+.app.project-view .main{flex:1 1 auto;height:auto;min-height:0;overflow:hidden}
+.app.project-view #view{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.app.project-view .projectShell{height:auto;min-height:100%;overflow:visible;grid-template-rows:auto minmax(360px,1fr)}
+.app.project-view .projectMatrixArea{min-height:360px}
+.app.project-view .projectMatrixArea{height:max(360px,calc(100dvh - 380px));max-height:max(360px,calc(100dvh - 380px))}
+@media(max-width:680px){.app.project-view{overflow:visible}}
